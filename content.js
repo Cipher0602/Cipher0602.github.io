@@ -1,6 +1,6 @@
 const site = {
-  name: "山间来信",
-  author: "山间来信",
+  name: "xixi的博客",
+  author: "xixi",
   tagline: "在生活与代码之间，认真记录。",
   bio: "写一点技术，读一点闲书，也记下路上的风景。",
   avatar: "",

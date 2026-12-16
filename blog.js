@@ -2,10 +2,17 @@ const main = document.querySelector("main");
 const dialog = document.querySelector("#search-dialog");
 const searchInput = document.querySelector("#search-input");
 const themeToggle = document.querySelector("#theme-toggle");
-const orderedPosts = [...posts].sort((left, right) => right.date.localeCompare(left.date));
-const categories = [...new Set(orderedPosts.map(post => post.category))];
-const tags = [...new Set(orderedPosts.flatMap(post => post.tags))];
+let orderedPosts;
+let categories;
+let tags;
+let publishingState = "loading";
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "long", timeZone: "UTC" });
+
+function indexPosts(articles) {
+  orderedPosts = [...articles].sort((left, right) => right.date.localeCompare(left.date));
+  categories = [...new Set(orderedPosts.map(post => post.category))];
+  tags = [...new Set(orderedPosts.flatMap(post => post.tags))];
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -24,8 +31,8 @@ function formatDate(date) {
 
 function postCard(post) {
   const href = route("post", post.id);
-  return `<article class="post-card">
-    <a class="post-image" href="${href}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(post.image)}" alt="" loading="lazy"></a>
+  return `<article class="post-card${post.image ? "" : " post-card-text"}">
+    ${post.image ? `<a class="post-image" href="${href}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(post.image)}" alt="" loading="lazy"></a>` : ""}
     <div class="post-copy">
       <div class="post-meta"><a href="${route("categories", post.category)}">${escapeHtml(post.category)}</a><span aria-hidden="true">·</span>${formatDate(post.date)}</div>
       <h3><a href="${href}">${escapeHtml(post.title)}</a></h3>
@@ -49,14 +56,14 @@ function sidebar() {
       <h2>${escapeHtml(site.author)}</h2>
       <p>${escapeHtml(site.bio)}</p>
       <div class="stats">
-        <a href="#archive"><strong>${posts.length}</strong><span>文章</span></a>
+        <a href="#archive"><strong>${orderedPosts.length}</strong><span>文章</span></a>
         <a href="#categories"><strong>${categories.length}</strong><span>分类</span></a>
         <a href="#tags"><strong>${tags.length}</strong><span>标签</span></a>
       </div>
       <a class="profile-link" href="#about">关于我 <span aria-hidden="true">↗</span></a>
     </section>
     <section class="side-card"><h2>分类</h2><ul class="category-list">
-      ${categories.map(category => `<li><a href="${route("categories", category)}"><span>${escapeHtml(category)}</span><span>${posts.filter(post => post.category === category).length}</span></a></li>`).join("")}
+      ${categories.map(category => `<li><a href="${route("categories", category)}"><span>${escapeHtml(category)}</span><span>${orderedPosts.filter(post => post.category === category).length}</span></a></li>`).join("")}
     </ul></section>
     <section class="side-card"><h2>标签</h2><div class="tag-list">${tagLinks(tags)}</div></section>
   </aside>`;
@@ -70,6 +77,7 @@ function home() {
   <div class="content-layout" id="latest" tabindex="-1">
     <section aria-labelledby="latest-title">
       <div class="section-heading"><h2 id="latest-title">最新文章</h2><a href="#archive">全部文章 <span aria-hidden="true">↗</span></a></div>
+      ${publishingState === "error" ? '<p class="post-status" role="status">暂时无法读取新发布的文章，请稍后刷新。</p>' : ""}
       <div class="post-list">${orderedPosts.map(postCard).join("") || "<p>还没有文章。</p>"}</div>
     </section>
     ${sidebar()}
@@ -101,11 +109,30 @@ function collection(type, value) {
 
 function article(post) {
   if (!post) return page("找不到这篇文章", '<a class="read-link" href="#archive">← 返回归档</a>');
+  const sampleImage = post.bodyHtml === undefined && post.image
+    ? `<img class="article-image" src="${escapeHtml(post.image)}" alt="${escapeHtml(post.alt)}">`
+    : "";
   return page(post.title, `<div class="post-meta">${formatDate(post.date)}<span aria-hidden="true">·</span><a href="${route("categories", post.category)}">${escapeHtml(post.category)}</a></div>
-    <img class="article-image" src="${escapeHtml(post.image)}" alt="${escapeHtml(post.alt)}">
-    <div class="article-body">${post.body.map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
+    ${sampleImage}
+    <div class="article-body">${post.bodyHtml ?? post.body.map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
     <div class="tag-list">${tagLinks(post.tags)}</div>
     <a class="read-link article-back" href="#archive">← 返回归档</a>`);
+}
+
+function writingPage() {
+  return page("写文章", `<div class="article-body">
+    <p>使用 Cipher0602 登录 GitHub，打开文章模板即可开始写作。</p>
+    <ol>
+      <li>把标题里的示例文字换成你的标题，保留前面的 <code>[博客]</code>。</li>
+      <li>在编辑框填写正文。可以用工具栏添加小标题、粗体和列表，也可以直接粘贴或拖入图片。第一张图片会用作首页文章封面。</li>
+      <li>按需填写模板开头的分类、标签和摘要，切换到 <strong>Preview</strong> 检查效果，再点 <strong>Create</strong> 发布。发布后刷新博客即可查看。</li>
+    </ol>
+    <p>发布的文章和图片是公开的。修改文章时，在 GitHub 对应条目里选 <strong>Edit</strong>。关闭该条目即可从博客下架。</p>
+    <div class="write-actions">
+      <a class="profile-link" href="${escapeHtml(writeUrl)}">打开文章模板 ↗</a>
+      <a class="read-link" href="${repositoryUrl}/issues">管理已发布文章 ↗</a>
+    </div>
+  </div>`);
 }
 
 function safeExternalUrl(value) {
@@ -126,27 +153,33 @@ function currentRoute() {
   }
 }
 
-function render({ navigate = false } = {}) {
+function render({ navigate = false, refresh = false } = {}) {
   const [name, value] = currentRoute();
-  if (name === "main" && main.firstElementChild) {
+  if (name === "main" && main.firstElementChild && !refresh) {
     main.setAttribute("tabindex", "-1");
     main.focus();
     return;
   }
   const isHome = ["home", "latest", "main"].includes(name);
-  const post = name === "post" ? posts.find(item => item.id === value) : undefined;
+  const post = name === "post" ? orderedPosts.find(item => item.id === value) : undefined;
   const pages = {
     archive: () => archive(),
     categories: () => collection("categories", value),
     tags: () => collection("tags", value),
-    post: () => article(post),
+    post: () => {
+      if (!post && value.startsWith("issue-") && publishingState !== "ready") {
+        return page("文章", publishingState === "loading" ? "<p>正在读取文章…</p>" : "<p>暂时无法读取文章，请稍后刷新。</p>");
+      }
+      return article(post);
+    },
+    write: () => writingPage(),
     about: () => page("关于", `<div class="article-body">${site.about.map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>`),
     links: () => page("友情链接", `<ul class="friend-list">${site.links.flatMap(link => {
       const url = safeExternalUrl(link.url);
       return url ? [`<li><a href="${escapeHtml(url)}">${escapeHtml(link.name)} ↗</a><p>${escapeHtml(link.note)}</p></li>`] : [];
     }).join("")}</ul>`)
   };
-  if (name !== "latest" || !main.querySelector("#latest")) {
+  if (refresh || name !== "latest" || !main.querySelector("#latest")) {
     main.innerHTML = isHome ? home() : Object.hasOwn(pages, name) ? pages[name]() : page("页面未找到", '<a class="read-link" href="#home">← 返回首页</a>');
   }
   document.body.classList.toggle("home-view", isHome);
@@ -155,8 +188,8 @@ function render({ navigate = false } = {}) {
     else link.removeAttribute("aria-current");
   });
   const title = main.querySelector("h1")?.textContent;
-  document.title = isHome ? site.name + " · 个人博客" : title + " · " + site.name;
-  if (name === "latest") document.querySelector("#latest").focus();
+  document.title = isHome ? site.name : title + " · " + site.name;
+  if (name === "latest" && !refresh) document.querySelector("#latest").focus();
   else if (navigate) {
     window.scrollTo(0, 0);
     main.querySelector("h1")?.focus({ preventScroll: true });
@@ -210,4 +243,17 @@ dialog.addEventListener("click", event => {
   if (event.target.closest(".search-list a")) dialog.close();
 });
 window.addEventListener("hashchange", () => render({ navigate: true }));
+indexPosts(posts);
 render();
+publishedPosts().then(articles => {
+  indexPosts([...articles, ...posts]);
+  publishingState = "ready";
+}).catch(() => {
+  publishingState = "error";
+}).finally(() => {
+  if (publishingState === "error" || orderedPosts.length !== posts.length ||
+      currentRoute()[1].startsWith("issue-")) {
+    render({ refresh: true });
+    if (dialog.open) renderSearch();
+  }
+});
