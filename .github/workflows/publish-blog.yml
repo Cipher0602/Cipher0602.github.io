@@ -1,0 +1,59 @@
+name: Publish blog
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, deleted, transferred]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: blog-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'issues' || github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare site and articles
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const owner = context.repo.owner;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: 'open',
+              creator: owner,
+              per_page: 100,
+              headers: { accept: 'application/vnd.github.full+json' },
+            });
+            const articles = [];
+            for (const { number, title, created_at, html_url, body, body_html, pull_request, user } of issues) {
+              if (pull_request || user?.login.toLowerCase() !== owner.toLowerCase()) continue;
+              const html = body_html ?? (body ? (await github.rest.markdown.render({
+                text: body, mode: 'gfm', context: owner + '/' + context.repo.repo
+              })).data : '');
+              articles.push({ number, title, created_at, html_url, body: body || '', body_html: html });
+            }
+            await fs.mkdir('_site', { recursive: true });
+            for (const file of ['index.html', 'style.css', 'blog.js', 'content.js', 'publishing.js', 'assets']) {
+              await fs.cp(file, '_site/' + file, { recursive: true });
+            }
+            await fs.writeFile('_site/articles.json', JSON.stringify(articles));
+            core.info('Included ' + articles.length + ' article(s).');
+      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/deploy-pages@v4
+        id: deploy
