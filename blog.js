@@ -2,6 +2,7 @@ const main = document.querySelector("main");
 const dialog = document.querySelector("#search-dialog");
 const searchInput = document.querySelector("#search-input");
 const themeToggle = document.querySelector("#theme-toggle");
+const samplePosts = typeof posts === "undefined" ? [] : posts;
 let orderedPosts;
 let categories;
 let tags;
@@ -146,6 +147,9 @@ function safeExternalUrl(value) {
 }
 
 function currentRoute() {
+  if (!location.hash && document.body.dataset.articleId) {
+    return ["post", document.body.dataset.articleId];
+  }
   const [name = "", parameter = ""] = location.hash.slice(1).split("/");
   try {
     return [name || "home", decodeURIComponent(parameter)];
@@ -246,15 +250,15 @@ dialog.addEventListener("click", event => {
 window.addEventListener("hashchange", () => render({ navigate: true }));
 const embeddedPosts = readEmbeddedPosts();
 if (embeddedPosts) publishingState = "ready";
-indexPosts(embeddedPosts ? [...embeddedPosts, ...posts] : posts);
+indexPosts(embeddedPosts ? [...embeddedPosts, ...samplePosts] : samplePosts);
 render();
 if (!embeddedPosts) publishedPosts().then(articles => {
-  indexPosts([...articles, ...posts]);
+  indexPosts([...articles, ...samplePosts]);
   publishingState = "ready";
 }).catch(() => {
   publishingState = "error";
 }).finally(() => {
-  if (publishingState === "error" || orderedPosts.length !== posts.length ||
+  if (publishingState === "error" || orderedPosts.length !== samplePosts.length ||
       currentRoute()[1].startsWith("issue-")) {
     render({ refresh: true });
     if (dialog.open) renderSearch();
