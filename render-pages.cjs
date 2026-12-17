@@ -36,7 +36,7 @@ for (const article of articles) {
   const base = document.createElement("base");
   base.href = "../../";
   document.head.prepend(base);
-  for (const element of document.querySelectorAll("script, dialog, .header-actions, noscript")) element.remove();
+  document.body.dataset.articleId = "issue-" + article.number;
   for (const link of document.querySelectorAll('a[href^="#"]')) {
     if (link.hash === "#main") link.setAttribute("href", "./posts/" + article.number + "/#main");
     else link.setAttribute("href", "./" + link.hash);
