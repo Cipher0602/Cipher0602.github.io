@@ -54,6 +54,10 @@ jobs:
             }
             await fs.writeFile('_site/articles.json', JSON.stringify(articles));
             core.info('Included ' + articles.length + ' article(s).');
+      - name: Generate public article pages
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/blog-render" jsdom@26.1.0
+          NODE_PATH="$RUNNER_TEMP/blog-render/node_modules" node render-pages.cjs
       - uses: actions/upload-pages-artifact@v3
       - uses: actions/deploy-pages@v4
         id: deploy
