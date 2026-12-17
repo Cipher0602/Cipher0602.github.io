@@ -31,6 +31,14 @@ function contentUrl(value, base) {
   }
 }
 
+function stableAttachmentUrl(value) {
+  if (!value) return value;
+  const url = new URL(value);
+  if (url.hostname !== "private-user-images.githubusercontent.com") return value;
+  const attachment = url.pathname.match(/^\/\d+\/\d+-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.[^/]+$/i);
+  return attachment ? "https://github.com/user-attachments/assets/" + attachment[1] : value;
+}
+
 function articleMarkup(html, base) {
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -39,8 +47,8 @@ function articleMarkup(html, base) {
       node.remove();
       continue;
     }
-    const href = contentUrl(node.getAttribute("href"), base);
-    const src = contentUrl(node.getAttribute("src"), base);
+    const href = stableAttachmentUrl(contentUrl(node.getAttribute("href"), base));
+    const src = stableAttachmentUrl(contentUrl(node.getAttribute("src"), base));
     const alt = node.getAttribute("alt") || "";
     for (const attribute of [...node.attributes]) node.removeAttribute(attribute.name);
     if (node.tagName === "A" && href) node.setAttribute("href", href);
