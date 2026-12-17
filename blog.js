@@ -126,6 +126,7 @@ function writingPage() {
     <ol>
       <li>填写文章标题。</li>
       <li>在编辑框填写正文。可以用工具栏添加小标题、粗体和列表，也可以直接粘贴或拖入图片。第一张图片会用作首页文章封面。</li>
+      <li>把多张照片连续放在正文里，中间可以留空行。博客会把它们排成可左右翻看的轮播。</li>
       <li>加音乐时，把公开的 HTTPS MP3 直链单独放在一段。可以用工具栏的链接按钮给它取名，博客会显示播放控件。</li>
       <li>按需填写模板开头的分类、标签和摘要，切换到 <strong>Preview</strong> 检查效果，再点 <strong>Create</strong> 发布。等待 GitHub Pages 部署完成后刷新博客。</li>
     </ol>
@@ -188,6 +189,9 @@ function render({ navigate = false, refresh = false } = {}) {
     main.innerHTML = isHome ? home() : Object.hasOwn(pages, name) ? pages[name]() : page("页面未找到", '<a class="read-link" href="#home">← 返回首页</a>');
   }
   document.body.classList.toggle("home-view", isHome);
+  if (typeof HTMLElement.prototype.scrollTo === "function") {
+    main.querySelectorAll(".photo-controls").forEach(controls => { controls.hidden = false; });
+  }
   document.querySelectorAll("nav a").forEach(link => {
     if (link.hash === route(isHome ? "home" : name)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -246,6 +250,14 @@ document.querySelector("#search-close").addEventListener("click", () => dialog.c
 searchInput.addEventListener("input", renderSearch);
 dialog.addEventListener("click", event => {
   if (event.target.closest(".search-list a")) dialog.close();
+});
+main.addEventListener("click", event => {
+  const button = event.target.closest("[data-photo-step]");
+  if (!button) return;
+  const track = button.closest(".photo-gallery").querySelector(".photo-track");
+  const current = Math.round(track.scrollLeft / track.clientWidth);
+  const next = (current + Number(button.dataset.photoStep) + track.children.length) % track.children.length;
+  track.scrollTo({ left: next * track.clientWidth });
 });
 window.addEventListener("hashchange", () => render({ navigate: true }));
 const embeddedPosts = readEmbeddedPosts();

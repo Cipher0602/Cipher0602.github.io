@@ -39,6 +39,55 @@ function stableAttachmentUrl(value) {
   return attachment ? "https://github.com/user-attachments/assets/" + attachment[1] : value;
 }
 
+function addPhotoGalleries(content) {
+  let group = [];
+  let count = 0;
+  function finishGroup() {
+    if (count > 1) {
+      const gallery = document.createElement("section");
+      gallery.className = "photo-gallery";
+      gallery.setAttribute("aria-label", "照片轮播");
+      gallery.innerHTML = '<div class="photo-track" tabindex="0" aria-label="照片，可左右滚动"></div>' +
+        '<div class="photo-controls" hidden><button type="button" data-photo-step="-1">← 上一张</button>' +
+        '<button type="button" data-photo-step="1">下一张 →</button></div>';
+      group[0].before(gallery);
+      const track = gallery.firstElementChild;
+      for (const block of group) {
+        const images = block.matches("img") ? [block] : [...block.querySelectorAll("img")];
+        for (const image of images) {
+          const slide = document.createElement("div");
+          slide.className = "photo-slide";
+          const link = image.closest("a");
+          if (link) {
+            const photoLink = link.cloneNode(false);
+            photoLink.append(image);
+            slide.append(photoLink);
+          } else {
+            slide.append(image);
+          }
+          track.append(slide);
+        }
+        if (!block.matches("img")) block.remove();
+      }
+    }
+    group = [];
+    count = 0;
+  }
+
+  for (const block of [...content.children]) {
+    const images = block.matches("img") ? 1 : block.querySelectorAll("img").length;
+    const photosOnly = images && !block.textContent.trim() && block.matches("img, a, p, div") &&
+      [...block.querySelectorAll("*")].every(node => node.matches("img, br, a:has(img)"));
+    if (photosOnly) {
+      group.push(block);
+      count += images;
+    } else {
+      finishGroup();
+    }
+  }
+  finishGroup();
+}
+
 function articleMarkup(html, base) {
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -75,6 +124,7 @@ function articleMarkup(html, base) {
     player.setAttribute("aria-label", link.textContent.trim() || "播放音乐");
     paragraph.append(player);
   }
+  addPhotoGalleries(template.content);
   return template;
 }
 
