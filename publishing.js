@@ -1,6 +1,5 @@
 const repository = "Cipher0602/Cipher0602.github.io";
 const repositoryUrl = "https://github.com/" + repository;
-const postPrefix = "[博客]";
 const template = [
   "<!-- 分类：生活随笔 -->",
   "<!-- 标签：生活、记录 -->",
@@ -13,7 +12,6 @@ const template = [
   "继续写正文。可以把图片拖到编辑框，也可以直接粘贴图片。"
 ].join("\n");
 const writeUrl = repositoryUrl + "/issues/new?" + new URLSearchParams({
-  title: postPrefix + " 在这里填写标题",
   body: template
 });
 
@@ -57,11 +55,23 @@ function articleMarkup(html, base) {
       node.setAttribute("referrerpolicy", "no-referrer");
     }
   }
+  for (const link of template.content.querySelectorAll("p > a[href]")) {
+    const paragraph = link.parentElement;
+    const url = new URL(link.getAttribute("href"));
+    if (paragraph.children.length !== 1 || paragraph.textContent.trim() !== link.textContent.trim() ||
+        !/\.mp3$/i.test(url.pathname)) continue;
+    const player = document.createElement("audio");
+    player.controls = true;
+    player.preload = "none";
+    player.src = url.href;
+    player.setAttribute("aria-label", link.textContent.trim() || "播放音乐");
+    paragraph.append(player);
+  }
   return template;
 }
 
 function issuePost(issue) {
-  const displayTitle = issue.title.slice(postPrefix.length).trim();
+  const displayTitle = issue.title.trim().replace(/^\[博客\]\s*/, "");
   const metadata = new Map([...issue.body.matchAll(/<!--\s*(分类|标签|摘要)\s*[：:]\s*([^\r\n]*?)\s*-->/g)]
     .map(([, field, value]) => [field, value.trim()]));
   const body = articleMarkup(issue.body_html, issue.html_url);
@@ -84,24 +94,9 @@ function issuePost(issue) {
 }
 
 async function publishedPosts() {
-  const owner = repository.split("/")[0];
-  const articles = [];
-  const base = "https://api.github.com/repos/" + repository + "/issues";
-  for (let page = 1; ; page += 1) {
-    const query = new URLSearchParams({ state: "open", creator: owner, per_page: 100, page });
-    const result = await fetch(base + "?" + query, {
-      headers: { Accept: "application/vnd.github.full+json" },
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!result.ok) throw new Error("Could not load published articles.");
-    const issues = await result.json();
-    for (const issue of issues) {
-      if (!issue.pull_request && issue.user?.login.toLowerCase() === owner.toLowerCase() &&
-          issue.title.startsWith(postPrefix) && issue.title.slice(postPrefix.length).trim() &&
-          typeof issue.body === "string" && typeof issue.body_html === "string") {
-        articles.push(issuePost(issue));
-      }
-    }
-    if (issues.length < 100) return articles;
-  }
+  if (location.protocol === "file:") return [];
+  const result = await fetch("articles.json", { cache: "no-cache", signal: AbortSignal.timeout(10000) });
+  if (!result.ok) throw new Error("Could not load published articles.");
+  const issues = await result.json();
+  return issues.filter(issue => issue.title.trim().replace(/^\[博客\]\s*/, "")).map(issuePost);
 }

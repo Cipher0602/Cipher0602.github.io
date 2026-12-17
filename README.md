@@ -14,7 +14,9 @@ python -m http.server 8765 --bind 127.0.0.1
 
 打开博客页脚的 **写文章**，选择 **打开文章模板**。用 Cipher0602 登录 GitHub，填写标题和正文。编辑框可以粘贴或拖放图片，并用工具栏添加标题、粗体和列表。第一张图片会用作首页文章封面，正文按统一样式排版。
 
-保留标题前的 `[博客]`。模板顶部可以填写分类、标签和摘要。通过 **Preview** 预览，点 **Create** 发布，再刷新博客查看。修改时编辑对应条目，关闭条目可从博客下架。文章和上传的图片是公开的。
+直接填写标题。模板顶部可以填写分类、标签和摘要。通过 **Preview** 预览，点 **Create** 发布。等待 GitHub Pages 部署完成后刷新博客。修改时编辑对应条目，关闭条目可从博客下架。文章和上传的图片是公开的。
+
+把公开的 HTTPS MP3 直链单独放在一段，例如 `[背景音乐](https://example.com/music.mp3)`。博客会显示可手动播放的音频控件，普通的歌曲分享链接仍可以点击打开。
 
 ## 修改博客资料和示例
 
@@ -26,8 +28,8 @@ python -m http.server 8765 --bind 127.0.0.1
 
 1. 在 GitHub 创建一个公开仓库。如果希望网址是 `https://你的用户名.github.io/`，仓库名使用 `你的用户名.github.io`。如果仓库名是 `blog`，网址会是 `https://你的用户名.github.io/blog/`。
 2. 将本目录的内容上传到该仓库的根目录，包含 `index.html`、`assets/`、`.nojekyll` 和其他前端文件。
-3. 在仓库的 **Settings → Pages** 中，把 **Source** 设为 **Deploy from a branch**，选择上传文件所在分支（通常为 `main`）与 **/ (root)**，然后保存。
-4. 发布后可以在 **Settings → Pages** 查看访问地址。更新内容后上传或推送改动即可。
+3. 开启仓库的 **Issues**，将 **Settings → Pages → Source** 设为 **GitHub Actions**，再在 **Actions → Publish blog** 中运行一次工作流。使用其他仓库时，也要在 `publishing.js` 修改仓库地址。
+4. 发布后可以在 **Settings → Pages** 查看访问地址。仓库所有者打开、编辑、关闭或重新打开文章时，工作流会自动更新站点。
 
 ## 示例图片
 

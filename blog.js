@@ -123,11 +123,12 @@ function writingPage() {
   return page("写文章", `<div class="article-body">
     <p>使用 Cipher0602 登录 GitHub，打开文章模板即可开始写作。</p>
     <ol>
-      <li>把标题里的示例文字换成你的标题，保留前面的 <code>[博客]</code>。</li>
+      <li>填写文章标题。</li>
       <li>在编辑框填写正文。可以用工具栏添加小标题、粗体和列表，也可以直接粘贴或拖入图片。第一张图片会用作首页文章封面。</li>
-      <li>按需填写模板开头的分类、标签和摘要，切换到 <strong>Preview</strong> 检查效果，再点 <strong>Create</strong> 发布。发布后刷新博客即可查看。</li>
+      <li>加音乐时，把公开的 HTTPS MP3 直链单独放在一段。可以用工具栏的链接按钮给它取名，博客会显示播放控件。</li>
+      <li>按需填写模板开头的分类、标签和摘要，切换到 <strong>Preview</strong> 检查效果，再点 <strong>Create</strong> 发布。等待 GitHub Pages 部署完成后刷新博客。</li>
     </ol>
-    <p>发布的文章和图片是公开的。修改文章时，在 GitHub 对应条目里选 <strong>Edit</strong>。关闭该条目即可从博客下架。</p>
+    <p>发布的文章和图片是公开的。修改文章时，在 GitHub 对应条目里选 <strong>Edit</strong>。关闭该条目即可从博客下架。<a href="${repositoryUrl}/actions/workflows/publish-blog.yml">查看部署进度</a>。</p>
     <div class="write-actions">
       <a class="profile-link" href="${escapeHtml(writeUrl)}">打开文章模板 ↗</a>
       <a class="read-link" href="${repositoryUrl}/issues">管理已发布文章 ↗</a>
