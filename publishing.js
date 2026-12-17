@@ -89,8 +89,14 @@ function issuePost(issue) {
     excerpt: intro && intro !== "可选，填写首页卡片上的一句介绍" ? intro : [...text].slice(0, 86).join("") + (text.length > 86 ? "…" : ""),
     bodyHtml: body.innerHTML,
     body: [text],
+    pageUrl: document.getElementById("published-articles") ? "posts/" + issue.number + "/" : "",
     editUrl: issue.html_url
   };
+}
+
+function readEmbeddedPosts() {
+  const data = document.getElementById("published-articles");
+  return data ? JSON.parse(data.textContent).filter(issue => issue.title.trim().replace(/^\[博客\]\s*/, "")).map(issuePost) : null;
 }
 
 async function publishedPosts() {

@@ -30,7 +30,7 @@ function formatDate(date) {
 }
 
 function postCard(post) {
-  const href = route("post", post.id);
+  const href = post.pageUrl || route("post", post.id);
   return `<article class="post-card${post.image ? "" : " post-card-text"}">
     ${post.image ? `<a class="post-image" href="${href}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(post.image)}" alt="" loading="lazy"></a>` : ""}
     <div class="post-copy">
@@ -72,7 +72,7 @@ function sidebar() {
 function home() {
   return `<section class="hero">
     <div class="hero-copy"><h1>${escapeHtml(site.name)}</h1><p>${escapeHtml(site.tagline)}</p></div>
-    <a class="hero-scroll" href="#latest" aria-label="查看最新文章"><span aria-hidden="true"></span></a>
+    <a class="hero-scroll" href="#latest">查看最新文章 <span aria-hidden="true"></span></a>
   </section>
   <div class="content-layout" id="latest" tabindex="-1">
     <section aria-labelledby="latest-title">
@@ -244,9 +244,11 @@ dialog.addEventListener("click", event => {
   if (event.target.closest(".search-list a")) dialog.close();
 });
 window.addEventListener("hashchange", () => render({ navigate: true }));
-indexPosts(posts);
+const embeddedPosts = readEmbeddedPosts();
+if (embeddedPosts) publishingState = "ready";
+indexPosts(embeddedPosts ? [...embeddedPosts, ...posts] : posts);
 render();
-publishedPosts().then(articles => {
+if (!embeddedPosts) publishedPosts().then(articles => {
   indexPosts([...articles, ...posts]);
   publishingState = "ready";
 }).catch(() => {
