@@ -1,7 +1,7 @@
 const site = {
   name: "xixi的博客",
   author: "xixi",
-  tagline: "在生活与代码之间，认真记录。",
+  tagline: "no one is coming,it's up to you☀",
   bio: "写一点技术，读一点闲书，也记下路上的风景。",
   avatar: "",
   about: [
